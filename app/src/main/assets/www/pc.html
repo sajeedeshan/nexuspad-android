@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NexusPad PC Companion &amp; Controller Monitor</title>
+  <style>
+    :root {
+      --bg-dark: #0a0c10;
+      --card-bg: #141720;
+      --border: #232936;
+      --accent-cyan: #00e5ff;
+      --accent-green: #00ffaa;
+      --accent-red: #ff3366;
+      --text: #f0f4f8;
+      --text-muted: #828c9b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg-dark); color: var(--text); padding: 24px; min-height: 100vh; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 12px; }
+    .title-group h1 { font-size: 24px; display: flex; align-items: center; gap: 10px; }
+    .title-group p { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+    .status-badge { display: flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 700; background: rgba(255,255,255,0.05); border: 1px solid var(--border); }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #ffaa00; box-shadow: 0 0 10px #ffaa00; }
+    .dot.active { background: var(--accent-green); box-shadow: 0 0 12px var(--accent-green); }
+
+    .grid { display: grid; grid-template-columns: 1fr 360px; gap: 24px; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; padding: 20px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
+    .card h2 { font-size: 16px; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; color: var(--accent-cyan); border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+
+    .visualizer-wrapper { display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; min-height: 380px; background: #0e1117; border-radius: 12px; border: 1px solid var(--border); padding: 20px; }
+    .stick-monitor { display: flex; justify-content: space-around; width: 100%; margin-top: 24px; }
+    .stick-gauge { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .stick-circle { width: 110px; height: 110px; border-radius: 50%; border: 2px dashed #343c4d; position: relative; display: flex; align-items: center; justify-content: center; background: #131720; }
+    .stick-point { width: 24px; height: 24px; border-radius: 50%; background: var(--accent-cyan); box-shadow: 0 0 12px var(--accent-cyan); position: absolute; transition: transform 0.03s linear; }
+
+    .btn-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; width: 100%; margin-top: 24px; }
+    @media (max-width: 600px) { .btn-grid { grid-template-columns: repeat(4, 1fr); } }
+    .btn-pill { background: #1c212d; border: 1px solid var(--border); border-radius: 8px; padding: 8px; text-align: center; font-size: 11px; font-weight: 700; color: var(--text-muted); transition: all 0.04s; }
+    .btn-pill.pressed { background: var(--accent-green); color: #000; border-color: var(--accent-green); box-shadow: 0 0 12px var(--accent-green); transform: translateY(-2px); }
+
+    .trigger-monitors { display: flex; justify-content: space-around; width: 100%; gap: 20px; }
+    .trig-bar-wrap { flex: 1; }
+    .trig-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; font-weight: 600; }
+    .trig-track { width: 100%; height: 12px; background: #1a1e28; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); }
+    .trig-fill { width: 0%; height: 100%; background: linear-gradient(90deg, var(--accent-cyan), var(--accent-green)); transition: width 0.03s linear; }
+
+    .info-group { margin-bottom: 14px; }
+    .info-label { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .info-val { font-size: 14px; font-weight: 600; color: var(--text); }
+    .info-badge { display: inline-block; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; }
+    .badge-vigem { background: rgba(0, 255, 170, 0.15); color: var(--accent-green); border: 1px solid var(--accent-green); }
+    .badge-kbm { background: rgba(255, 170, 0, 0.15); color: #ffaa00; border: 1px solid #ffaa00; }
+
+    .mode-selector { display: flex; gap: 6px; margin-top: 8px; }
+    .mode-btn { flex: 1; padding: 7px 6px; border-radius: 6px; border: 1px solid var(--border); background: #1b202c; color: var(--text-muted); font-size: 11px; font-weight: 700; cursor: pointer; }
+    .mode-btn.selected { border-color: var(--accent-cyan); color: var(--accent-cyan); background: rgba(0, 229, 255, 0.12); }
+
+    .btn-action { display: block; width: 100%; padding: 10px; border-radius: 8px; font-weight: 700; font-size: 13px; text-align: center; cursor: pointer; text-decoration: none; border: none; margin-top: 8px; transition: all 0.15s; }
+    .btn-primary { background: rgba(0, 255, 170, 0.16); color: var(--accent-green); border: 1px solid var(--accent-green); }
+    .btn-primary:hover { background: rgba(0, 255, 170, 0.28); }
+    .btn-secondary { background: #252b38; color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: #323b4d; }
+
+    .instructions-list { font-size: 12px; color: var(--text-muted); line-height: 1.6; padding-left: 18px; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="title-group">
+      <h1>🎮 NexusPad PC Companion</h1>
+      <p>Real-Time Mobile Gamepad Visualizer, Mode Switcher &amp; Rumble Tester</p>
+    </div>
+    <div class="status-badge">
+      <span id="dot-status" class="dot"></span>
+      <span id="txt-status">Connecting to Server...</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    
+    <!-- LEFT: Real-Time Controller Visualizer -->
+    <div class="card">
+      <h2>⚡ Live Controller Input Visualizer</h2>
+      <div class="visualizer-wrapper">
+        
+        <div class="trigger-monitors">
+          <div class="trig-bar-wrap">
+            <div class="trig-label">
+              <span>Left Trigger (LT)</span>
+              <span id="lbl-lt">0%</span>
+            </div>
+            <div class="trig-track"><div id="bar-lt" class="trig-fill"></div></div>
+          </div>
+          <div class="trig-bar-wrap">
+            <div class="trig-label">
+              <span>Right Trigger (RT)</span>
+              <span id="lbl-rt">0%</span>
+            </div>
+            <div class="trig-track"><div id="bar-rt" class="trig-fill"></div></div>
+          </div>
+        </div>
+
+        <div class="stick-monitor">
+          <div class="stick-gauge">
+            <div class="stick-circle">
+              <div id="point-ls" class="stick-point"></div>
+            </div>
+            <span style="font-size:12px; font-weight:700;">Left Stick (LS)</span>
+            <span id="lbl-ls" style="font-size:11px; color:var(--text-muted);">X: 0.00 | Y: 0.00</span>
+          </div>
+
+          <div class="stick-gauge">
+            <div class="stick-circle">
+              <div id="point-rs" class="stick-point"></div>
+            </div>
+            <span style="font-size:12px; font-weight:700;">Right Stick (RS)</span>
+            <span id="lbl-rs" style="font-size:11px; color:var(--text-muted);">X: 0.00 | Y: 0.00</span>
+          </div>
+        </div>
+
+        <div class="btn-grid">
+          <div id="btn-a" class="btn-pill">A</div>
+          <div id="btn-b" class="btn-pill">B</div>
+          <div id="btn-x" class="btn-pill">X</div>
+          <div id="btn-y" class="btn-pill">Y</div>
+          <div id="btn-lb" class="btn-pill">LB</div>
+          <div id="btn-rb" class="btn-pill">RB</div>
+          <div id="btn-l3" class="btn-pill">L3</div>
+          <div id="btn-r3" class="btn-pill">R3</div>
+          <div id="btn-up" class="btn-pill">UP</div>
+          <div id="btn-down" class="btn-pill">DOWN</div>
+          <div id="btn-left" class="btn-pill">LEFT</div>
+          <div id="btn-right" class="btn-pill">RIGHT</div>
+          <div id="btn-back" class="btn-pill">VIEW</div>
+          <div id="btn-start" class="btn-pill">MENU</div>
+          <div id="btn-guide" class="btn-pill">GUIDE</div>
+          <div id="btn-cap" class="btn-pill">SHARE</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- RIGHT: Status & Quick Setup -->
+    <div class="card">
+      <h2>⚙️ System &amp; Driver Status</h2>
+
+      <div class="info-group">
+        <div class="info-label">Active Gamepad Emulation</div>
+        <div id="badge-emulation" class="info-badge badge-kbm">Detecting...</div>
+        <div class="mode-selector">
+          <button id="mode-auto" class="mode-btn selected" type="button" onclick="setMode('auto')">Auto</button>
+          <button id="mode-vigem" class="mode-btn" type="button" onclick="setMode('vigem')">Xbox 360</button>
+          <button id="mode-kbm" class="mode-btn" type="button" onclick="setMode('kbm')">KB + Mouse</button>
+        </div>
+      </div>
+
+      <div class="info-group">
+        <div class="info-label">Connected Mobile Controllers</div>
+        <div id="txt-client-ip" class="info-val">None (Waiting for phone)</div>
+      </div>
+
+      <div class="info-group">
+        <div class="info-label">Phone Round-Trip Latency</div>
+        <div id="txt-latency" class="info-val" style="color:var(--accent-green);">⚡ -- ms</div>
+      </div>
+
+      <div class="info-group">
+        <div class="info-label">Total Input Packets</div>
+        <div id="txt-packets" class="info-val">0</div>
+      </div>
+
+      <button id="btn-send-rumble" class="btn-action btn-primary" type="button">💥 Send Test Rumble to Phone</button>
+      <button id="btn-open-controller" class="btn-action btn-secondary" type="button" onclick="window.open('/', '_blank')">📱 Preview Mobile Controller</button>
+
+      <hr style="border:0; border-top:1px solid var(--border); margin:16px 0;">
+
+      <h2>📶 Phone Connection Links</h2>
+      <div id="pc-ip-list" style="margin-bottom:12px; font-size:13px;">Detecting network addresses...</div>
+
+      <h2>🔌 Data Cable (USB) Modes</h2>
+      <ol class="instructions-list">
+        <li><strong>USB Tethering (Fastest):</strong> Plug USB cable in, enable <strong>USB Tethering</strong> on phone, and open the USB IP shown above.</li>
+        <li><strong>ADB USB:</strong> Run <code>connect_usb_adb.bat</code> and open <code>http://localhost:8765</code> on phone.</li>
+      </ol>
+    </div>
+
+  </div>
+
+  <script>
+    const dotStatus = document.getElementById('dot-status');
+    const txtStatus = document.getElementById('txt-status');
+    const txtClientIp = document.getElementById('txt-client-ip');
+    const txtLatency = document.getElementById('txt-latency');
+    const txtPackets = document.getElementById('txt-packets');
+    const badgeEmulation = document.getElementById('badge-emulation');
+    const pcIpList = document.getElementById('pc-ip-list');
+
+    const barLt = document.getElementById('bar-lt');
+    const barRt = document.getElementById('bar-rt');
+    const lblLt = document.getElementById('lbl-lt');
+    const lblRt = document.getElementById('lbl-rt');
+    const pointLs = document.getElementById('point-ls');
+    const pointRs = document.getElementById('point-rs');
+    const lblLs = document.getElementById('lbl-ls');
+    const lblRs = document.getElementById('lbl-rs');
+
+    // Ordered by protocol bit index 0..15
+    const pills = [
+      document.getElementById('btn-a'),
+      document.getElementById('btn-b'),
+      document.getElementById('btn-x'),
+      document.getElementById('btn-y'),
+      document.getElementById('btn-lb'),
+      document.getElementById('btn-rb'),
+      document.getElementById('btn-back'),
+      document.getElementById('btn-start'),
+      document.getElementById('btn-guide'),
+      document.getElementById('btn-l3'),
+      document.getElementById('btn-r3'),
+      document.getElementById('btn-up'),
+      document.getElementById('btn-down'),
+      document.getElementById('btn-left'),
+      document.getElementById('btn-right'),
+      document.getElementById('btn-cap')
+    ];
+
+    let ws = null;
+    function connectMonitor() {
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const host = location.host || 'localhost:8765';
+      ws = new WebSocket(`${proto}//${host}/?role=monitor`);
+      ws.binaryType = 'arraybuffer';
+
+      ws.onopen = () => {
+        dotStatus.className = 'dot active';
+        txtStatus.textContent = 'Server Online';
+        fetch('/api/status', { cache: 'no-store' }).then(r => r.json()).then(updateStatus).catch(() => {});
+      };
+
+      ws.onclose = () => {
+        dotStatus.className = 'dot';
+        txtStatus.textContent = 'Server Offline (Reconnecting...)';
+        setTimeout(connectMonitor, 2000);
+      };
+
+      ws.onmessage = (event) => {
+        if (event.data instanceof ArrayBuffer) {
+          const bytes = new Uint8Array(event.data);
+          if (bytes[0] === 1 && bytes.length >= 12) {
+            const view = new DataView(event.data);
+            const btns = view.getUint16(1, true);
+            const lx = view.getInt8(3) / 127.0;
+            const ly = view.getInt8(4) / 127.0;
+            const rx = view.getInt8(5) / 127.0;
+            const ry = view.getInt8(6) / 127.0;
+            const lt = view.getUint8(7) / 255.0;
+            const rt = view.getUint8(8) / 255.0;
+
+            barLt.style.width = (lt * 100) + '%';
+            barRt.style.width = (rt * 100) + '%';
+            lblLt.textContent = Math.round(lt * 100) + '%';
+            lblRt.textContent = Math.round(rt * 100) + '%';
+
+            pointLs.style.transform = `translate3d(${(lx * 38).toFixed(1)}px, ${(-ly * 38).toFixed(1)}px, 0)`;
+            pointRs.style.transform = `translate3d(${(rx * 38).toFixed(1)}px, ${(-ry * 38).toFixed(1)}px, 0)`;
+            lblLs.textContent = `X: ${lx.toFixed(2)} | Y: ${ly.toFixed(2)}`;
+            lblRs.textContent = `X: ${rx.toFixed(2)} | Y: ${ry.toFixed(2)}`;
+
+            for (let i = 0; i < 16; i++) {
+              if (pills[i]) {
+                pills[i].classList.toggle('pressed', Boolean(btns & (1 << i)));
+              }
+            }
+          }
+        } else if (typeof event.data === 'string') {
+          try {
+            const d = JSON.parse(event.data);
+            if (d.type === 'status' && d.data) updateStatus(d.data);
+          } catch (e) {}
+        }
+      };
+    }
+
+    function setMode(mode) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: 'set_mode', mode }));
+      }
+      fetch(`/api/mode?set=${mode}`, { cache: 'no-store' })
+        .then(r => r.json())
+        .then(updateStatus)
+        .catch(() => {});
+    }
+
+    document.getElementById('btn-send-rumble').addEventListener('click', () => {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: 'test_rumble' }));
+      }
+    });
+
+    function updateStatus(status) {
+      if (status.mode === 'vigem') {
+        badgeEmulation.className = 'info-badge badge-vigem';
+        badgeEmulation.textContent = '✓ Native Xbox 360 Gamepad (XInput)';
+      } else {
+        badgeEmulation.className = 'info-badge badge-kbm';
+        badgeEmulation.textContent = status.vigem_available
+          ? '⌨ Keyboard & Mouse Mode (ViGEm Ready)'
+          : '! Keyboard & Mouse (Driver Not Installed)';
+      }
+
+      ['auto', 'vigem', 'kbm'].forEach(m => {
+        const el = document.getElementById(`mode-${m}`);
+        if (el) el.classList.toggle('selected', status.configured_mode === m);
+      });
+
+      if (status.clients > 0) {
+        const ipInfo = (status.client_ips && status.client_ips.length) ? ` (${status.client_ips.join(', ')})` : '';
+        txtClientIp.textContent = `${status.clients} Connected${ipInfo}`;
+        txtClientIp.style.color = '#00ffaa';
+      } else {
+        txtClientIp.textContent = 'None (Waiting for phone)';
+        txtClientIp.style.color = '#f0f4f8';
+      }
+
+      if (typeof status.latency_ms === 'number') {
+        txtLatency.textContent = `⚡ ${status.latency_ms} ms`;
+      } else {
+        txtLatency.textContent = '⚡ -- ms';
+      }
+
+      if (typeof status.packets === 'number') {
+        txtPackets.textContent = status.packets.toLocaleString();
+      }
+
+      if (status.ips && Array.isArray(status.ips) && pcIpList) {
+        const port = status.http_port || 8765;
+        pcIpList.innerHTML = status.ips.map((ip, idx) => {
+          const isUsb = ip.startsWith('192.168.42.') || ip.startsWith('192.168.43.') || ip.startsWith('172.20.10.');
+          const label = isUsb ? '🔌 USB Tethering' : (idx === 0 ? '📶 Recommended WiFi' : '🌐 Network Adapter');
+          const url = `http://${ip}:${port}`;
+          return `<div style="margin-bottom:6px;">
+            <div style="font-size:11px; color:var(--text-muted); font-weight:700;">${label}</div>
+            <a href="${url}" target="_blank" style="color:var(--accent-cyan); font-weight:700; font-size:13px; text-decoration:none;">${url}</a>
+          </div>`;
+        }).join('');
+      }
+    }
+
+    connectMonitor();
+    setInterval(() => {
+      fetch('/api/status', { cache: 'no-store' }).then(r => r.json()).then(updateStatus).catch(() => {});
+    }, 2000);
+  </script>
+</body>
+</html>

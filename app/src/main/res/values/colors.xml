@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_dark">#0A0C10</color>
+    <color name="bg_card">#141720</color>
+    <color name="cyan">#00E5FF</color>
+    <color name="green">#00FFAA</color>
+    <color name="text_main">#F0F4F8</color>
+    <color name="text_muted">#828C9B</color>
+</resources>

@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>NexusPad Console Gamepad</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0a0c10">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="css/gamepad.css">
+</head>
+<body>
+
+  <!-- Non-blocking Toast Notification -->
+  <div id="toast-banner"></div>
+
+  <!-- Initial Fullscreen & Audio/Haptic Unlock Screen -->
+  <div id="start-overlay">
+    <div class="start-brand">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="#00e5ff">
+        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm3.3 15.68c-.77.34-1.78.62-3.3.62-1.52 0-2.53-.28-3.3-.62-.51-.23-.74-.8-.51-1.31l1.1-2.4c.18-.4.6-.67 1.05-.67h3.32c.45 0 .87.27 1.05.67l1.1 2.4c.23.51 0 1.08-.51 1.31zM9.5 9c-.83 0-1.5-.67-1.5-1.5S8.67 6 9.5 6s1.5.67 1.5 1.5S10.33 9 9.5 9zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 6 14.5 6s1.5.67 1.5 1.5S15.33 9 14.5 9z"/>
+      </svg>
+      <h1>NEXUSPAD CONSOLE</h1>
+    </div>
+
+    <button id="btn-start-fullscreen" class="btn-start-gamepad" type="button">
+      ▶ TAP TO START FULLSCREEN GAMEPAD
+    </button>
+
+    <div class="start-hints">
+      <p>• <strong>Android:</strong> Tapping locks landscape fullscreen &amp; enables console haptics.</p>
+      <p>• <strong>iPhone / Safari:</strong> Tap <strong>Share [⬆] → Add to Home Screen</strong> for borderless fullscreen.</p>
+    </div>
+  </div>
+
+  <!-- Rotate Warning Overlay for Portrait Mode -->
+  <div id="rotate-overlay">
+    <svg class="rotate-icon" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+      <path d="M12 18h.01"></path>
+    </svg>
+    <h2>ROTATE TO LANDSCAPE</h2>
+    <p>Rotate your phone sideways for the ergonomic console gamepad layout.</p>
+    <button id="btn-dismiss-rotate" class="btn-dismiss-rotate" type="button">Continue Without Rotating</button>
+  </div>
+
+  <!-- Main Gamepad Shell -->
+  <div id="controller-shell" class="controller-container">
+    
+    <!-- Top Header Bar -->
+    <header class="controller-header">
+      <div class="header-left">
+        <div id="status-badge" class="status-badge" title="Tap for Connection Options">
+          <span class="status-dot"></span>
+          <span id="status-text">Connecting...</span>
+        </div>
+        <div id="latency-text" class="latency-meter">⚡ -- ms</div>
+        <div id="mode-badge" class="mode-badge">PC GAMEPAD</div>
+      </div>
+
+      <div class="header-right">
+        <!-- Audio FX Toggle -->
+        <button id="btn-toggle-sound" class="header-btn active" type="button" title="Mechanical Sound &amp; Sub-Bass Thump">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+          </svg>
+        </button>
+
+        <!-- Haptics Toggle -->
+        <button id="btn-toggle-haptic" class="header-btn active" type="button" title="Realistic Console Vibration">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M0 15h2V9H0v6zm3 2h2V7H3v10zm19-8v6h2V9h-2zm-3 8h2V7h-2v10zM16.5 3h-9C6.67 3 6 3.67 6 4.5v15c0 .83.67 1.5 1.5 1.5h9c.83 0 1.5-.67 1.5-1.5v-15c0-.83-.67-1.5-1.5-1.5zM16 19H8V5h8v14z"/>
+          </svg>
+        </button>
+
+        <!-- Motion Gyroscope Toggle -->
+        <button id="btn-toggle-gyro" class="header-btn" type="button" title="Motion Aim / Steering">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+          </svg>
+        </button>
+
+        <!-- Settings Button -->
+        <button id="btn-settings" class="header-btn" type="button" title="Gamepad Settings">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+          </svg>
+        </button>
+
+        <!-- Fullscreen Button -->
+        <button id="btn-fullscreen" class="header-btn" type="button" title="Toggle Fullscreen">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Gamepad Body -->
+    <main class="gamepad-body">
+      
+      <!-- LEFT QUADRANT -->
+      <section class="grip-left">
+        <!-- Shoulders Row: LB, LT, and dedicated L3 Paddle -->
+        <div class="shoulder-row">
+          <div id="btn-lb" class="shoulder-btn">
+            <span>LB</span>
+          </div>
+          <div id="btn-lt" class="shoulder-btn">
+            <div id="lt-fill" class="trigger-fill"></div>
+            <span>LT</span>
+            <span id="lt-label" class="trigger-label">TRIGGER</span>
+          </div>
+          <div id="btn-l3" class="shoulder-btn stick-paddle">
+            <span>L3</span>
+            <span class="trigger-label">SPRINT</span>
+          </div>
+        </div>
+
+        <!-- Diagonal Console Cluster: Left Stick (Upper-Left) + 8-Way D-Pad (Lower-Right) -->
+        <div class="control-cluster cluster-left">
+          <div id="left-stick-wrapper" class="stick-wrapper">
+            <div class="stick-base-ring"></div>
+            <div id="left-stick-knob" class="stick-knob">
+              <div class="stick-indent">LS</div>
+            </div>
+          </div>
+
+          <div id="dpad-zone" class="dpad-container">
+            <div class="dpad-center-hub"></div>
+            <div id="btn-dpad-up" class="dpad-btn dpad-up">
+              <svg viewBox="0 0 24 24"><path d="M12 4l-8 8h16z"/></svg>
+            </div>
+            <div id="btn-dpad-down" class="dpad-btn dpad-down">
+              <svg viewBox="0 0 24 24"><path d="M12 20l8-8H4z"/></svg>
+            </div>
+            <div id="btn-dpad-left" class="dpad-btn dpad-left">
+              <svg viewBox="0 0 24 24"><path d="M4 12l8-8v16z"/></svg>
+            </div>
+            <div id="btn-dpad-right" class="dpad-btn dpad-right">
+              <svg viewBox="0 0 24 24"><path d="M20 12l-8 8V4z"/></svg>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CENTER SPINE -->
+      <section class="center-spine">
+        <button id="btn-guide" class="center-guide-btn" type="button" title="Xbox / Guide Button">
+          <svg class="guide-jewel" viewBox="0 0 24 24">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm3.3 15.68c-.77.34-1.78.62-3.3.62-1.52 0-2.53-.28-3.3-.62-.51-.23-.74-.8-.51-1.31l1.1-2.4c.18-.4.6-.67 1.05-.67h3.32c.45 0 .87.27 1.05.67l1.1 2.4c.23.51 0 1.08-.51 1.31zM9.5 9c-.83 0-1.5-.67-1.5-1.5S8.67 6 9.5 6s1.5.67 1.5 1.5S10.33 9 9.5 9zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 6 14.5 6s1.5.67 1.5 1.5S15.33 9 14.5 9z"/>
+          </svg>
+        </button>
+
+        <div class="nav-buttons-row">
+          <button id="btn-back" class="nav-btn" type="button" title="View / Back">
+            <svg viewBox="0 0 24 24">
+              <path d="M4 6h16v12H4z M2 4h16v2H2z" fill="none" stroke="currentColor" stroke-width="2"/>
+            </svg>
+          </button>
+          <button id="btn-start" class="nav-btn" type="button" title="Menu / Start">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/>
+            </svg>
+          </button>
+        </div>
+
+        <button id="btn-capture" class="share-pill-btn" type="button" title="Capture / Enter">SHARE</button>
+
+        <button id="btn-recenter-gyro" class="gyro-recenter-pill" type="button" style="display: none;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3c-.46-4.17-3.77-7.48-7.94-7.94V1h-2v2.06C6.83 3.52 3.52 6.83 3.06 11H1v2h2.06c.46 4.17 3.77 7.48 7.94 7.94V23h2v-2.06c4.17-.46 7.48-3.77 7.94-7.94H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/>
+          </svg>
+          Recenter
+        </button>
+      </section>
+
+      <!-- RIGHT QUADRANT -->
+      <section class="grip-right">
+        <!-- Shoulders Row: R3 Paddle, RT, and RB -->
+        <div class="shoulder-row">
+          <div id="btn-r3" class="shoulder-btn stick-paddle">
+            <span>R3</span>
+            <span class="trigger-label">MELEE</span>
+          </div>
+          <div id="btn-rt" class="shoulder-btn">
+            <div id="rt-fill" class="trigger-fill"></div>
+            <span>RT</span>
+            <span id="rt-label" class="trigger-label">TRIGGER</span>
+          </div>
+          <div id="btn-rb" class="shoulder-btn">
+            <span>RB</span>
+          </div>
+        </div>
+
+        <!-- Diagonal Console Cluster: Action Diamond (Upper-Right) + Right Stick (Lower-Left) -->
+        <div class="control-cluster cluster-right">
+          <div id="action-diamond" class="action-diamond">
+            <button id="btn-y" class="action-btn btn-y" type="button" data-bit="3">Y</button>
+            <button id="btn-x" class="action-btn btn-x" type="button" data-bit="2">X</button>
+            <button id="btn-b" class="action-btn btn-b" type="button" data-bit="1">B</button>
+            <button id="btn-a" class="action-btn btn-a" type="button" data-bit="0">A</button>
+          </div>
+
+          <div id="right-stick-wrapper" class="stick-wrapper">
+            <div class="stick-base-ring"></div>
+            <div id="right-stick-knob" class="stick-knob">
+              <div class="stick-indent">RS</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+  <!-- Connection Troubleshooting Modal -->
+  <div id="connection-modal" class="modal-overlay">
+    <div class="settings-card">
+      <div class="settings-header">
+        <h3>📶 Connection Settings</h3>
+        <button id="btn-close-conn" class="close-btn" type="button">&times;</button>
+      </div>
+
+      <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">
+        Tap any detected PC network address below to switch connection immediately:
+      </p>
+
+      <div id="detected-ips-list">
+        <button class="btn-ip-select" type="button" onclick="window.location.reload()">Refreshing network addresses...</button>
+      </div>
+
+      <div style="margin-top: 14px;">
+        <label style="font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; display: block;">OR ENTER PC IP:PORT MANUALLY:</label>
+        <input type="text" id="input-custom-ip" class="ip-input-box" placeholder="e.g. 192.168.8.140:8765">
+        <button id="btn-apply-ip" class="btn-submit-action" type="button">Connect to PC</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gamepad Settings Modal -->
+  <div id="settings-modal" class="modal-overlay">
+    <div class="settings-card">
+      <div class="settings-header">
+        <h3>🎮 Console Configuration</h3>
+        <button id="btn-close-settings" class="close-btn" type="button">&times;</button>
+      </div>
+
+      <div class="setting-row">
+        <span>PC Input Emulation</span>
+        <button id="btn-switch-pc-mode" class="header-btn pill-choice-btn" type="button">Mode: Auto</button>
+      </div>
+
+      <div class="setting-row">
+        <span>Button Symbols</span>
+        <button id="btn-toggle-theme" class="header-btn pill-choice-btn" type="button">Layout: Xbox</button>
+      </div>
+
+      <div class="setting-row">
+        <span>LT / RT Trigger Feel</span>
+        <button id="btn-trigger-mode" class="header-btn pill-choice-btn" type="button">Trigger: Hair (Tap 100%)</button>
+      </div>
+
+      <div class="setting-row">
+        <span>Impulse Trigger Recoil (Haptic Pulse)</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggle-impulse-triggers" checked>
+          <span class="slider-switch"></span>
+        </label>
+      </div>
+
+      <div class="setting-item">
+        <label>
+          <span>Vibration &amp; Rumble Strength</span>
+          <span id="haptic-val">100%</span>
+        </label>
+        <input type="range" id="slider-haptic" min="0.2" max="1.8" step="0.1" value="1.0">
+      </div>
+
+      <div class="setting-row">
+        <span>Test Console Dual-Motor Rumble</span>
+        <button id="btn-test-vibration" class="header-btn pill-choice-btn" type="button" style="background: rgba(0,255,170,0.15); color: #00ffaa; border-color: #00ffaa;">💥 Test Vibration</button>
+      </div>
+
+      <div class="setting-row">
+        <span>Motion Gyroscope Mode</span>
+        <button id="btn-gyro-mode" class="header-btn pill-choice-btn" type="button">Gyro: Aim (Right Stick)</button>
+      </div>
+
+      <div class="setting-row">
+        <span>Floating Sticks (Center at Thumb)</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggle-floating-sticks">
+          <span class="slider-switch"></span>
+        </label>
+      </div>
+
+      <div class="setting-item">
+        <label>
+          <span>Analog Stick Deadzone</span>
+          <span id="deadzone-val">12%</span>
+        </label>
+        <input type="range" id="slider-deadzone" min="0.02" max="0.30" step="0.01" value="0.12">
+      </div>
+
+      <div class="setting-item" style="margin-bottom: 0;">
+        <p style="font-size: 12px; color: var(--text-muted); line-height: 1.5;">
+          • <strong>Note on iPhone Haptics:</strong> Apple iOS blocks browser vibration APIs; NexusPad automatically uses 55Hz sub-bass speaker coil pulses on iOS so you still feel physical button thumps in your hands!
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="js/connection.js"></script>
+  <script src="js/gyro.js"></script>
+  <script src="js/gamepad.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').then((reg) => {
+        reg.update().catch(() => {});
+      }).catch(() => {});
+    }
+  </script>
+</body>
+</html>
